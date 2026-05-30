@@ -1,0 +1,17 @@
+{
+  "name": "spotidown-hf",
+  "version": "1.0.0",
+  "description": "Spotify downloader via Spotidown, running on Hugging Face Spaces",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "latest",
+    "playwright": "latest",
+    "axios": "latest",
+    "cheerio": "latest",
+    "form-data": "latest",
+    "chalk": "latest"
+  }
+}
