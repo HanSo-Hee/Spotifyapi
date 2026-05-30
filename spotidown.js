@@ -21,37 +21,53 @@ const log = {
 };
 
 function waitForRecaptchaToken(page) {
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      reject(new Error('Timeout waiting for reCAPTCHA token (30 seconds)'));
-    }, 30000);
+  const timeoutMs = 60000;
 
-    page.on('response', async (response) => {
+  const tokenFromDom = page.waitForFunction(() => {
+    const el = document.querySelector('textarea[name="g-recaptcha-response"], input[name="g-recaptcha-response"]');
+    return el && el.value && el.value.trim().length ? el.value.trim() : false;
+  }, { timeout: timeoutMs });
+
+  const tokenFromResponse = new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      page.off('response', onResponse);
+      reject(new Error(`Timeout waiting for reCAPTCHA token (${timeoutMs / 1000} seconds)`));
+    }, timeoutMs);
+
+    async function onResponse(response) {
       const url = response.url();
-      if (url.includes('recaptcha/api2/reload') && url.includes('k=6LcXkaUq')) {
+      if (url.includes('recaptcha/api2/reload')) {
         try {
           const body = await response.text();
           const match = body.match(/\["rresp","([^"]+)"/);
           if (match && match[1]) {
             clearTimeout(timeout);
+            page.off('response', onResponse);
             resolve(match[1]);
             return;
           }
           const altMatch = body.match(/"([0-9a-zA-Z_\-]{400,})"/);
           if (altMatch) {
             clearTimeout(timeout);
+            page.off('response', onResponse);
             resolve(altMatch[1]);
             return;
           }
           if (body.length > 400 && /^[0-9a-zA-Z_\-]+$/.test(body.trim())) {
             clearTimeout(timeout);
+            page.off('response', onResponse);
             resolve(body.trim());
           }
         } catch (e) {
+          // ignore parse errors and keep waiting
         }
       }
-    });
+    }
+
+    page.on('response', onResponse);
   });
+
+  return Promise.race([tokenFromDom, tokenFromResponse]);
 }
 
 async function scrapeSpotify(spotifyUrl) {

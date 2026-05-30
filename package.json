@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "express": "latest",
-    "playwright": "latest",
+    "playwright": "1.60.0",
     "axios": "latest",
     "cheerio": "latest",
     "form-data": "latest",
